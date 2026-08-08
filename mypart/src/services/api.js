@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: 'https://team-alpha-0uuq.onrender.com//api',
+  baseURL: 'https://team-alpha-0uuq.onrender.com/api',
   timeout: 8000,
 })
 
