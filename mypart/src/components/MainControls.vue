@@ -1,5 +1,5 @@
 <script setup>
-import { ref, inject, computed } from "vue";
+import { ref, inject, computed, onMounted } from "vue";
 import DataDisplay from "./DataDisplay.vue";
 import { runScrape, getItems } from "@/services/api";
 
@@ -59,6 +59,38 @@ const filteredArticles = computed(() => {
   return articles;
 });
 
+// ✅ FETCH DATA ON PAGE LOAD
+onMounted(async () => {
+  console.log('🔄 Dashboard mounted, loading existing articles...');
+  try {
+    const res = await getItems(1);
+    const items = res.data?.items || [];
+    
+    const activeSources = globalSources.value.filter((s) => s.isActive);
+    const activeSourceNames = activeSources.map((s) => s.name);
+    
+    const filteredItems = activeSourceNames.length > 0 
+      ? items.filter((item) => activeSourceNames.includes(item.source))
+      : items;
+    
+    globalArticles.value = filteredItems.map((item, index) => ({
+      id: `${item.source}-${index}-${item.scraped_at || Date.now()}`,
+      title: item.title,
+      link: item.url || "#",
+      description: (item.description || item.summary || "")
+        .replace(/<[^>]*>/g, "")
+        .substring(0, 180) + "...",
+      sourceName: item.source,
+      category: item.category || "General",
+    }));
+    
+    console.log('✅ Articles loaded:', globalArticles.value.length);
+  } catch (error) {
+    console.error('❌ Failed to load articles:', error);
+  }
+});
+
+// ✅ SCRAPE FUNCTION
 async function handleScrape() {
   loading.value = true;
 
@@ -71,9 +103,6 @@ async function handleScrape() {
   const activeSourceNames = activeSources.map((s) => s.name);
 
   try {
-    // The backend always scrapes every source it supports in one go, so we
-    // filter the results down to just the sources the user has added in
-    // the Website Manager tab.
     await runScrape();
     const res = await getItems(1);
     const items = res.data?.items || [];
@@ -104,6 +133,7 @@ async function handleScrape() {
   loading.value = false;
 }
 </script>
+
 <template>
   <div class="dashboard">
     <div class="dashboard-header">
