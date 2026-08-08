@@ -4,9 +4,6 @@ import Globe from "../components/global-map/Globe.vue";
 import Legend from "../components/global-map/Legend.vue";
 import StatisticsCards from "../components/global-map/StatisticsCards.vue";
 
-// ✅ IMPORT API SERVICE
-import api from "@/services/api";
-
 const selectedSourceName = inject("selectedSourceName", ref(""));
 const setSelectedSourceName = inject("setSelectedSourceName", () => {});
 const clearSelectedSourceName = inject("clearSelectedSourceName", () => {});
@@ -96,11 +93,14 @@ async function loadStatistics() {
   errorMessage.value = "";
 
   try {
-    // ✅ USE API SERVICE INSTEAD OF RELATIVE FETCH
-    const response = await api.get("/statistics");
-    const data = response.data;
+    const response = await fetch("/api/statistics");
+    if (!response.ok) {
+      throw new Error(`Statistics request failed with ${response.status}`);
+    }
 
-    console.log("✅ Global Map Stats loaded:", data);
+    const data = await response.json();
+
+    console.log("API data:", data);
     console.log("Source health length:", data.source_health?.length);
 
     statistics.value = {
@@ -114,7 +114,7 @@ async function loadStatistics() {
   } catch (error) {
     errorMessage.value =
       "Live API statistics are unavailable. The globe is using fallback source positions.";
-    console.error("❌ Statistics error:", error);
+    console.error(error);
   } finally {
     loading.value = false;
   }
@@ -142,7 +142,6 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<!-- Keep your template and styles exactly the same -->
 <template>
   <section class="global-map-page">
     <header class="page-header">
